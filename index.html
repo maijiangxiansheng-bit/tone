@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>大小游戏：找大或小</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", Arial, sans-serif;
+      background: linear-gradient(135deg, #fff7d6, #e8f7ff);
+      color: #333;
+      touch-action: none;
+    }
+    .app {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    h1 {
+      margin: 0 0 8px;
+      text-align: center;
+      font-size: 34px;
+      color: #2f5c8f;
+    }
+    .subtitle {
+      text-align: center;
+      font-size: 18px;
+      margin-bottom: 12px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+    button {
+      border: none;
+      border-radius: 16px;
+      padding: 10px 16px;
+      font-size: 17px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #fff;
+      box-shadow: 0 3px 8px rgba(0,0,0,.15);
+    }
+    button.active {
+      background: #3b82f6;
+      color: white;
+    }
+    .main {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    .faces, .targets {
+      background: rgba(255,255,255,.72);
+      border-radius: 22px;
+      padding: 14px;
+      box-shadow: 0 5px 14px rgba(0,0,0,.12);
+    }
+    .faces h2, .targets h2 {
+      text-align: center;
+      margin: 0 0 10px;
+      font-size: 24px;
+    }
+    .face-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .card {
+      background: white;
+      border: 3px solid #f5c76b;
+      border-radius: 18px;
+      min-height: 142px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: grab;
+      user-select: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,.12);
+      transition: transform .12s;
+    }
+    .card:active { cursor: grabbing; transform: scale(1.04); }
+    .num {
+      position: absolute;
+      top: 6px;
+      left: 8px;
+      background: #ef4444;
+      color: #fff;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      font-size: 16px;
+      z-index: 2;
+    }
+    .face {
+      width: 100px;
+      height: 112px;
+      position: relative;
+    }
+    .head {
+      width: 80px;
+      height: 88px;
+      background: #ffd7a8;
+      border: 3px solid #333;
+      border-radius: 50%;
+      position: absolute;
+      left: 10px;
+      top: 16px;
+    }
+    .hair {
+      position: absolute;
+      left: 17px;
+      top: 5px;
+      width: 66px;
+      height: 32px;
+      background: #3b2a1a;
+      border-radius: 50% 50% 25% 25%;
+      z-index: 2;
+    }
+    .hair.small { width: 42px; height: 20px; left: 29px; top: 12px; }
+    .ear {
+      position: absolute;
+      top: 48px;
+      width: 17px;
+      height: 26px;
+      background: #ffd7a8;
+      border: 3px solid #333;
+      border-radius: 50%;
+      z-index: 0;
+    }
+    .ear.left { left: 0; }
+    .ear.right { right: 0; }
+    .ear.small { width: 10px; height: 16px; top: 53px; }
+    .eye {
+      position: absolute;
+      top: 50px;
+      width: 18px;
+      height: 18px;
+      background: white;
+      border: 3px solid #333;
+      border-radius: 50%;
+      z-index: 3;
+    }
+    .eye::after {
+      content: "";
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      background: #111;
+      border-radius: 50%;
+      left: 4px;
+      top: 4px;
+    }
+    .eye.left { left: 29px; }
+    .eye.right { right: 29px; }
+    .eye.small { width: 10px; height: 10px; top: 54px; }
+    .eye.small::after { width: 3px; height: 3px; left: 2px; top: 2px; }
+    .brow {
+      position: absolute;
+      top: 41px;
+      width: 23px;
+      height: 6px;
+      background: #333;
+      border-radius: 8px;
+      z-index: 4;
+    }
+    .brow.left { left: 25px; transform: rotate(-12deg); }
+    .brow.right { right: 25px; transform: rotate(12deg); }
+    .brow.small { width: 12px; height: 4px; top: 44px; }
+    .nose {
+      position: absolute;
+      top: 65px;
+      left: 45px;
+      width: 14px;
+      height: 20px;
+      background: #f0a66e;
+      border: 3px solid #333;
+      border-radius: 50% 50% 45% 45%;
+      z-index: 3;
+    }
+    .nose.small { width: 8px; height: 12px; left: 48px; top: 70px; }
+    .mouth {
+      position: absolute;
+      top: 88px;
+      left: 35px;
+      width: 32px;
+      height: 14px;
+      border-bottom: 5px solid #d62828;
+      border-radius: 0 0 50px 50px;
+      z-index: 3;
+    }
+    .mouth.small { width: 16px; height: 8px; left: 43px; border-bottom-width: 3px; }
+    .drop-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .dropzone {
+      min-height: 390px;
+      background: #fff;
+      border: 5px dashed #94a3b8;
+      border-radius: 22px;
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-content: flex-start;
+      justify-content: center;
+    }
+    .dropzone.over { background: #dcfce7; border-color: #22c55e; }
+    .zone-title {
+      width: 100%;
+      text-align: center;
+      font-size: 26px;
+      font-weight: bold;
+      margin-bottom: 8px;
+    }
+    .dropzone .card { width: 112px; min-height: 130px; }
+    .actions {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+    .check { background: #22c55e; color: #fff; font-size: 22px; }
+    .reset { background: #f97316; color: #fff; font-size: 22px; }
+    .result {
+      text-align: center;
+      font-size: 26px;
+      font-weight: bold;
+      margin-top: 10px;
+      min-height: 34px;
+    }
+    .correct { border-color: #22c55e !important; }
+    .wrong { border-color: #ef4444 !important; }
+    @media (max-width: 850px) {
+      .main { grid-template-columns: 1fr; }
+      .face-grid { grid-template-columns: repeat(2, 1fr); }
+      .drop-row { grid-template-columns: 1fr; }
+      .dropzone { min-height: 220px; }
+      h1 { font-size: 28px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <h1>大小游戏：找“大”或者“小”</h1>
+    <div class="subtitle">选择题目部位 → 把 10 张脸拖到正确的框里 → 点击检查答案</div>
+
+    <div class="toolbar" id="toolbar"></div>
+
+    <div class="main">
+      <section class="faces">
+        <h2>脸部卡片</h2>
+        <div class="face-grid" id="faceGrid"></div>
+      </section>
+
+      <section class="targets">
+        <h2 id="questionTitle">题目：眼睛</h2>
+        <div class="drop-row">
+          <div class="dropzone" data-zone="big">
+            <div class="zone-title" id="bigTitle">眼睛大</div>
+          </div>
+          <div class="dropzone" data-zone="small">
+            <div class="zone-title" id="smallTitle">眼睛小</div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div class="actions">
+      <button class="check" onclick="checkAnswer()">检查答案</button>
+      <button class="reset" onclick="resetCards()">重新开始</button>
+    </div>
+    <div class="result" id="result"></div>
+  </div>
+
+  <script>
+    const parts = [
+      { key: 'eye', zh: '眼睛' },
+      { key: 'brow', zh: '眉毛' },
+      { key: 'hair', zh: '头发' },
+      { key: 'ear', zh: '耳朵' },
+      { key: 'mouth', zh: '嘴巴' },
+      { key: 'nose', zh: '鼻子' }
+    ];
+
+    const cards = [
+      { id: 1, eye:'big', brow:'small', hair:'big', ear:'small', mouth:'big', nose:'small' },
+      { id: 2, eye:'small', brow:'big', hair:'small', ear:'big', mouth:'small', nose:'big' },
+      { id: 3, eye:'big', brow:'big', hair:'small', ear:'small', mouth:'small', nose:'big' },
+      { id: 4, eye:'small', brow:'small', hair:'big', ear:'big', mouth:'big', nose:'small' },
+      { id: 5, eye:'big', brow:'small', hair:'small', ear:'big', mouth:'big', nose:'big' },
+      { id: 6, eye:'small', brow:'big', hair:'big', ear:'small', mouth:'small', nose:'small' },
+      { id: 7, eye:'big', brow:'big', hair:'big', ear:'small', mouth:'small', nose:'small' },
+      { id: 8, eye:'small', brow:'small', hair:'small', ear:'big', mouth:'big', nose:'big' },
+      { id: 9, eye:'big', brow:'small', hair:'big', ear:'big', mouth:'small', nose:'big' },
+      { id:10, eye:'small', brow:'big', hair:'small', ear:'small', mouth:'big', nose:'small' }
+    ];
+
+    let currentPart = 'eye';
+    let dragged = null;
+
+    function initToolbar() {
+      const toolbar = document.getElementById('toolbar');
+      toolbar.innerHTML = '';
+      parts.forEach(part => {
+        const btn = document.createElement('button');
+        btn.textContent = part.zh;
+        btn.className = part.key === currentPart ? 'active' : '';
+        btn.onclick = () => changePart(part.key);
+        toolbar.appendChild(btn);
+      });
+    }
+
+    function changePart(key) {
+      currentPart = key;
+      resetCards();
+      initToolbar();
+      updateTitles();
+    }
+
+    function updateTitles() {
+      const part = parts.find(p => p.key === currentPart).zh;
+      document.getElementById('questionTitle').textContent = `题目：${part}`;
+      document.getElementById('bigTitle').textContent = `${part}大`;
+      document.getElementById('smallTitle').textContent = `${part}小`;
+      document.getElementById('result').textContent = '';
+    }
+
+    function makeFace(card) {
+      return `
+        <div class="face">
+          <div class="ear left ${card.ear === 'small' ? 'small' : ''}"></div>
+          <div class="ear right ${card.ear === 'small' ? 'small' : ''}"></div>
+          <div class="head"></div>
+          <div class="hair ${card.hair === 'small' ? 'small' : ''}"></div>
+          <div class="brow left ${card.brow === 'small' ? 'small' : ''}"></div>
+          <div class="brow right ${card.brow === 'small' ? 'small' : ''}"></div>
+          <div class="eye left ${card.eye === 'small' ? 'small' : ''}"></div>
+          <div class="eye right ${card.eye === 'small' ? 'small' : ''}"></div>
+          <div class="nose ${card.nose === 'small' ? 'small' : ''}"></div>
+          <div class="mouth ${card.mouth === 'small' ? 'small' : ''}"></div>
+        </div>`;
+    }
+
+    function makeCard(card) {
+      const el = document.createElement('div');
+      el.className = 'card';
+      el.draggable = true;
+      el.dataset.id = card.id;
+      el.innerHTML = `<div class="num">${card.id}</div>${makeFace(card)}`;
+
+      el.addEventListener('dragstart', e => {
+        dragged = el;
+        e.dataTransfer.setData('text/plain', card.id);
+      });
+
+      el.addEventListener('touchstart', touchStart, { passive: false });
+      el.addEventListener('touchmove', touchMove, { passive: false });
+      el.addEventListener('touchend', touchEnd, { passive: false });
+      return el;
+    }
+
+    let touchClone = null;
+    function touchStart(e) {
+      dragged = e.currentTarget;
+      touchClone = dragged.cloneNode(true);
+      touchClone.style.position = 'fixed';
+      touchClone.style.width = dragged.offsetWidth + 'px';
+      touchClone.style.height = dragged.offsetHeight + 'px';
+      touchClone.style.zIndex = 9999;
+      touchClone.style.pointerEvents = 'none';
+      touchClone.style.opacity = '.85';
+      document.body.appendChild(touchClone);
+      moveClone(e.touches[0]);
+      e.preventDefault();
+    }
+    function touchMove(e) {
+      if (!touchClone) return;
+      moveClone(e.touches[0]);
+      e.preventDefault();
+    }
+    function touchEnd(e) {
+      if (!touchClone) return;
+      const t = e.changedTouches[0];
+      const target = document.elementFromPoint(t.clientX, t.clientY);
+      const zone = target && target.closest('.dropzone, #faceGrid');
+      if (zone && dragged) zone.appendChild(dragged);
+      touchClone.remove();
+      touchClone = null;
+      dragged = null;
+      e.preventDefault();
+    }
+    function moveClone(touch) {
+      touchClone.style.left = (touch.clientX - touchClone.offsetWidth / 2) + 'px';
+      touchClone.style.top = (touch.clientY - touchClone.offsetHeight / 2) + 'px';
+    }
+
+    function renderCards() {
+      const grid = document.getElementById('faceGrid');
+      grid.innerHTML = '';
+      cards.forEach(card => grid.appendChild(makeCard(card)));
+      document.getElementById('result').textContent = '';
+    }
+
+    function setupDropzones() {
+      document.querySelectorAll('.dropzone, #faceGrid').forEach(zone => {
+        zone.addEventListener('dragover', e => {
+          e.preventDefault();
+          zone.classList.add('over');
+        });
+        zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+        zone.addEventListener('drop', e => {
+          e.preventDefault();
+          zone.classList.remove('over');
+          if (dragged) zone.appendChild(dragged);
+        });
+      });
+    }
+
+    function checkAnswer() {
+      let total = 0;
+      let correct = 0;
+      document.querySelectorAll('.dropzone .card').forEach(el => {
+        total++;
+        const id = Number(el.dataset.id);
+        const card = cards.find(c => c.id === id);
+        const zone = el.closest('.dropzone').dataset.zone;
+        el.classList.remove('correct', 'wrong');
+        if (card[currentPart] === zone) {
+          correct++;
+          el.classList.add('correct');
+        } else {
+          el.classList.add('wrong');
+        }
+      });
+      const result = document.getElementById('result');
+      if (total < cards.length) {
+        result.textContent = `还有 ${cards.length - total} 张没有放进框里哦！`;
+        result.style.color = '#f97316';
+      } else if (correct === cards.length) {
+        result.textContent = `太棒了！全部正确！✅`;
+        result.style.color = '#16a34a';
+      } else {
+        result.textContent = `答对 ${correct}/${cards.length}，红色边框再想一想。`;
+        result.style.color = '#ef4444';
+      }
+    }
+
+    function resetCards() {
+      document.querySelectorAll('.card').forEach(el => {
+        el.classList.remove('correct', 'wrong');
+      });
+      renderCards();
+      updateTitles();
+    }
+
+    initToolbar();
+    updateTitles();
+    renderCards();
+    setupDropzones();
+  </script>
+</body>
+</html>
